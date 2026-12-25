@@ -74,11 +74,19 @@ function _compareMaps(a, b) {
   const aEntries = _arrayFromIterator(a.entries())
   const bEntries = _arrayFromIterator(b.entries())
 
-  return aEntries.every(([aKey, aValue]) =>
-    bEntries.some(
+  for (const [aKey, aValue] of aEntries) {
+    const matchIndex = bEntries.findIndex(
       ([bKey, bValue]) => equalsFn(aKey, bKey) && equalsFn(aValue, bValue),
-    ),
-  )
+    )
+    if (matchIndex === -1) {
+      return false
+    }
+    // Consume the match so deep-equal duplicate entries in `a`
+    // cannot all match the same entry in `b`.
+    bEntries.splice(matchIndex, 1)
+  }
+
+  return true
 }
 
 function compareErrors(a, b) {
@@ -210,7 +218,10 @@ export function equalsFn(a, b) {
         const aValue = a[aKeyInstance]
         const bValue = b[aKeyInstance]
 
-        if (aValue !== bValue && !equalsFn(aValue, bValue)) {
+        if (
+          !Object.prototype.hasOwnProperty.call(b, aKeyInstance) ||
+          (aValue !== bValue && !equalsFn(aValue, bValue))
+        ) {
           loopObjectFlag = false
         }
       }
